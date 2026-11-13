@@ -1,0 +1,167 @@
+name,ats,board_slug
+Stripe,greenhouse,stripe
+Airbnb,greenhouse,airbnb
+Databricks,greenhouse,databricks
+Figma,greenhouse,figma
+Robinhood,greenhouse,robinhood
+Coinbase,greenhouse,coinbase
+Discord,greenhouse,discord
+Dropbox,greenhouse,dropbox
+Instacart,greenhouse,instacart
+Lyft,greenhouse,lyft
+Reddit,greenhouse,reddit
+Pinterest,greenhouse,pinterest
+GitLab,greenhouse,gitlab
+Cloudflare,greenhouse,cloudflare
+Datadog,greenhouse,datadog
+MongoDB,greenhouse,mongodb
+Elastic,greenhouse,elastic
+Twilio,greenhouse,twilio
+Asana,greenhouse,asana
+Airtable,greenhouse,airtable
+Brex,greenhouse,brex
+Anthropic,greenhouse,anthropic
+Scale AI,greenhouse,scaleai
+Samsara,greenhouse,samsara
+Gusto,greenhouse,gusto
+Affirm,greenhouse,affirm
+Chime,greenhouse,chime
+DoorDash,greenhouse,doordashusa
+Roblox,greenhouse,roblox
+Squarespace,greenhouse,squarespace
+Toast,greenhouse,toast
+Okta,greenhouse,okta
+HubSpot,greenhouse,hubspot
+Duolingo,greenhouse,duolingo
+Grammarly,greenhouse,grammarly
+Waymo,greenhouse,waymo
+Nuro,greenhouse,nuro
+Flexport,greenhouse,flexport
+Faire,greenhouse,faire
+Gemini,greenhouse,gemini
+Carta,greenhouse,carta
+Mercury,greenhouse,mercury
+Vercel,greenhouse,vercel
+Retool,greenhouse,retool
+Twitch,greenhouse,twitch
+SpaceX,greenhouse,spacex
+Anduril,greenhouse,andurilindustries
+Verkada,greenhouse,verkada
+Peloton,greenhouse,peloton
+Etsy,greenhouse,etsy
+Rubrik,greenhouse,rubrik
+PagerDuty,greenhouse,pagerduty
+New Relic,greenhouse,newrelic
+SoFi,greenhouse,sofi
+Betterment,greenhouse,betterment
+Oscar Health,greenhouse,oscar
+Tempus,greenhouse,tempus
+Flatiron Health,greenhouse,flatironhealth
+Benchling,greenhouse,benchling
+Epic Games,greenhouse,epicgames
+Riot Games,greenhouse,riotgames
+Intercom,greenhouse,intercom
+Fivetran,greenhouse,fivetran
+dbt Labs,greenhouse,dbtlabsinc
+Starburst,greenhouse,starburst
+Cockroach Labs,greenhouse,cockroachlabs
+PlanetScale,greenhouse,planetscale
+Postman,greenhouse,postman
+LaunchDarkly,greenhouse,launchdarkly
+Amplitude,greenhouse,amplitude
+Mixpanel,greenhouse,mixpanel
+Braze,greenhouse,braze
+Klaviyo,greenhouse,klaviyo
+Calendly,greenhouse,calendly
+Monzo,greenhouse,monzo
+Lattice,greenhouse,lattice
+Webflow,greenhouse,webflow
+Zscaler,greenhouse,zscaler
+Nextdoor,greenhouse,nextdoor
+Upstart,greenhouse,upstart
+Marqeta,greenhouse,marqeta
+Remitly,greenhouse,remitly
+Snap,greenhouse,snapchat
+Neuralink,greenhouse,neuralink
+Cerebras,greenhouse,cerebrassystems
+Together AI,greenhouse,togetherai
+Hugging Face,greenhouse,huggingface
+Glean,greenhouse,gleanwork
+Abnormal Security,greenhouse,abnormalsecurity
+Wiz,greenhouse,wizinc
+Snyk,greenhouse,snyk
+Vanta,greenhouse,vanta
+Rippling,greenhouse,rippling
+Navan,greenhouse,tripactions
+Dataiku,greenhouse,dataiku
+Hightouch,greenhouse,hightouch
+Sigma Computing,greenhouse,sigmacomputing
+Celonis,greenhouse,celonis
+Zipline,greenhouse,flyzipline
+Relativity Space,greenhouse,relativity
+Applied Intuition,greenhouse,appliedintuition
+Netflix,lever,netflix
+Palantir,lever,palantir
+Spotify,lever,spotify
+Plaid,lever,plaid
+Attentive,lever,attentive
+Kraken,lever,kraken
+Outreach,lever,outreach
+Zoox,lever,zoox
+Whoop,lever,whoop
+Gopuff,lever,gopuff
+Highspot,lever,highspot
+Eventbrite,lever,eventbrite
+Shield AI,lever,shieldai
+Mistral AI,lever,mistral
+Wealthfront,lever,wealthfront
+Ro,lever,ro
+Lucid Motors,lever,lucidmotors
+Kodiak,lever,kodiak
+CrowdStrike,lever,crowdstrike
+Quora,lever,quora
+Yelp,lever,yelp
+Atlassian,lever,atlassian
+Match Group,lever,matchgroup
+Aurora,lever,aurora
+Veeva,lever,veeva
+OpenAI,ashby,openai
+Ramp,ashby,ramp
+Notion,ashby,notion
+Linear,ashby,linear
+Anysphere (Cursor),ashby,cursor
+Perplexity,ashby,perplexity
+Replit,ashby,replit
+Supabase,ashby,supabase
+PostHog,ashby,posthog
+Deel,ashby,deel
+Airbyte,ashby,airbyte
+Modal,ashby,modal
+Cohere,ashby,cohere
+ElevenLabs,ashby,elevenlabs
+Harvey,ashby,harvey
+Clay,ashby,claylabs
+Sierra,ashby,sierra
+Hebbia,ashby,hebbia
+Writer,ashby,writer
+Snowflake,ashby,snowflake
+Confluent,ashby,confluent
+Runway,ashby,runway
+Pinecone,ashby,pinecone
+Weights & Biases,ashby,wandb
+LangChain,ashby,langchain
+Vapi,ashby,vapi
+Decagon,ashby,decagon
+Mercor,ashby,mercor
+Rillet,ashby,rillet
+Plaid (Ashby),ashby,plaid
+Hex,ashby,hex
+Temporal,ashby,temporal
+Neon,ashby,neon
+Zapier,ashby,zapier
+Multiverse,ashby,multiverse
+Watershed,ashby,watershed
+Benchling (Ashby),ashby,benchling
+Lambda,ashby,lambda
+Character.AI,ashby,character
+Suno,ashby,suno

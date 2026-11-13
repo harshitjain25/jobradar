@@ -1,0 +1,128 @@
+name,ats,board_slug,open_jobs
+Airbyte,ashby,airbyte,11
+Anysphere (Cursor),ashby,cursor,115
+Benchling (Ashby),ashby,benchling,52
+Character.AI,ashby,character,13
+Clay,ashby,claylabs,62
+Cohere,ashby,cohere,125
+Decagon,ashby,decagon,129
+ElevenLabs,ashby,elevenlabs,131
+Harvey,ashby,harvey,374
+Hex,ashby,hex,37
+Lambda,ashby,lambda,93
+LangChain,ashby,langchain,100
+Linear,ashby,linear,33
+Mercor,ashby,mercor,86
+Modal,ashby,modal,44
+Multiverse,ashby,multiverse,25
+Neon,ashby,neon,1
+Notion,ashby,notion,155
+OpenAI,ashby,openai,830
+Perplexity,ashby,perplexity,135
+Pinecone,ashby,pinecone,6
+Plaid (Ashby),ashby,plaid,142
+PostHog,ashby,posthog,9
+Ramp,ashby,ramp,174
+Replit,ashby,replit,31
+Rillet,ashby,rillet,42
+Runway,ashby,runway,3
+Sierra,ashby,sierra,213
+Snowflake,ashby,snowflake,372
+Suno,ashby,suno,66
+Supabase,ashby,supabase,74
+Temporal,ashby,temporal,83
+Vapi,ashby,vapi,5
+Watershed,ashby,watershed,40
+Writer,ashby,writer,44
+Zapier,ashby,zapier,10
+Abnormal Security,greenhouse,abnormalsecurity,87
+Affirm,greenhouse,affirm,212
+Airbnb,greenhouse,airbnb,203
+Airtable,greenhouse,airtable,7
+Anduril,greenhouse,andurilindustries,2574
+Anthropic,greenhouse,anthropic,678
+Asana,greenhouse,asana,107
+Betterment,greenhouse,betterment,27
+Braze,greenhouse,braze,357
+Brex,greenhouse,brex,272
+Calendly,greenhouse,calendly,7
+Carta,greenhouse,carta,78
+Celonis,greenhouse,celonis,242
+Chime,greenhouse,chime,67
+Cloudflare,greenhouse,cloudflare,470
+Cockroach Labs,greenhouse,cockroachlabs,12
+Coinbase,greenhouse,coinbase,285
+Databricks,greenhouse,databricks,917
+Datadog,greenhouse,datadog,394
+Dataiku,greenhouse,dataiku,14
+Discord,greenhouse,discord,26
+DoorDash,greenhouse,doordashusa,444
+Dropbox,greenhouse,dropbox,38
+Duolingo,greenhouse,duolingo,61
+Elastic,greenhouse,elastic,427
+Epic Games,greenhouse,epicgames,135
+Faire,greenhouse,faire,69
+Figma,greenhouse,figma,143
+Fivetran,greenhouse,fivetran,176
+Flatiron Health,greenhouse,flatironhealth,25
+Flexport,greenhouse,flexport,188
+Gemini,greenhouse,gemini,29
+GitLab,greenhouse,gitlab,252
+Glean,greenhouse,gleanwork,125
+Gusto,greenhouse,gusto,80
+Instacart,greenhouse,instacart,91
+Intercom,greenhouse,intercom,111
+Klaviyo,greenhouse,klaviyo,148
+Lattice,greenhouse,lattice,6
+LaunchDarkly,greenhouse,launchdarkly,42
+Lyft,greenhouse,lyft,155
+Mercury,greenhouse,mercury,74
+Mixpanel,greenhouse,mixpanel,41
+MongoDB,greenhouse,mongodb,377
+Monzo,greenhouse,monzo,64
+Navan,greenhouse,tripactions,221
+Neuralink,greenhouse,neuralink,79
+New Relic,greenhouse,newrelic,42
+Nextdoor,greenhouse,nextdoor,21
+Nuro,greenhouse,nuro,97
+Okta,greenhouse,okta,379
+Oscar Health,greenhouse,oscar,192
+PagerDuty,greenhouse,pagerduty,49
+Peloton,greenhouse,peloton,44
+Pinterest,greenhouse,pinterest,164
+PlanetScale,greenhouse,planetscale,12
+Reddit,greenhouse,reddit,157
+Relativity Space,greenhouse,relativity,406
+Riot Games,greenhouse,riotgames,187
+Robinhood,greenhouse,robinhood,153
+Roblox,greenhouse,roblox,277
+Rubrik,greenhouse,rubrik,150
+Samsara,greenhouse,samsara,313
+Scale AI,greenhouse,scaleai,169
+Sigma Computing,greenhouse,sigmacomputing,82
+SoFi,greenhouse,sofi,49
+SpaceX,greenhouse,spacex,2902
+Squarespace,greenhouse,squarespace,21
+Starburst,greenhouse,starburst,38
+Stripe,greenhouse,stripe,776
+Toast,greenhouse,toast,331
+Together AI,greenhouse,togetherai,80
+Twilio,greenhouse,twilio,127
+Twitch,greenhouse,twitch,55
+Upstart,greenhouse,upstart,81
+Vercel,greenhouse,vercel,87
+Verkada,greenhouse,verkada,346
+Waymo,greenhouse,waymo,379
+Wiz,greenhouse,wizinc,114
+Zipline,greenhouse,flyzipline,342
+Zscaler,greenhouse,zscaler,377
+Gopuff,lever,gopuff,785
+Match Group,lever,matchgroup,69
+Outreach,lever,outreach,16
+Palantir,lever,palantir,304
+Ro,lever,ro,54
+Shield AI,lever,shieldai,675
+Spotify,lever,spotify,85
+Veeva,lever,veeva,861
+Wealthfront,lever,wealthfront,22
+Zoox,lever,zoox,231
