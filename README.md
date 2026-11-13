@@ -2,7 +2,7 @@
 
 A personal job-search assistant. It collects real job postings every day from public company career boards, works out what each job actually needs, shows hiring trends, ranks jobs against your resume, prepares tailored applications, autofills the form (you always click **Submit**), and tracks every application.
 
-> Status: **Phase 0 — local infrastructure.** See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
+> Status: **Phase 1 done: job collector.** 127 boards, about 26.6k live postings, collected in about 20s. Reruns publish only what changed. See [docs/PLAN.md](docs/PLAN.md) for the roadmap and [ingestion/README.md](ingestion/README.md) for how the collector works.
 
 ## Architecture
 
@@ -47,7 +47,10 @@ flowchart LR
 ```bash
 cp .env.example .env
 make up          # Postgres+pgvector, Kafka, Kafka UI, SeaweedFS (S3)
-make test        # smoke tests: can we reach every service?
+make migrate     # create tables
+make seed        # load the company list
+make collect     # collect every board once -> S3 + Kafka + Postgres
+make test        # unit + smoke tests
 ```
 
 | Service | URL | Login |

@@ -1,7 +1,7 @@
 name,ats,board_slug,open_jobs
 Airbyte,ashby,airbyte,11
 Anysphere (Cursor),ashby,cursor,115
-Benchling (Ashby),ashby,benchling,52
+Benchling,ashby,benchling,52
 Character.AI,ashby,character,13
 Clay,ashby,claylabs,62
 Cohere,ashby,cohere,125
@@ -20,7 +20,7 @@ Notion,ashby,notion,155
 OpenAI,ashby,openai,830
 Perplexity,ashby,perplexity,135
 Pinecone,ashby,pinecone,6
-Plaid (Ashby),ashby,plaid,142
+Plaid,ashby,plaid,142
 PostHog,ashby,posthog,9
 Ramp,ashby,ramp,174
 Replit,ashby,replit,31
