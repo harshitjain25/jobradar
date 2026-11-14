@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: up down nuke ps logs psql migrate seed collect test test-unit validate-seeds
+.PHONY: up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score test test-unit validate-seeds
 
 up:            ## Start the local stack
 	$(COMPOSE) up -d
@@ -32,6 +32,15 @@ seed:          ## Load ingestion/seed/companies.csv into core.companies
 
 collect:       ## Run the job collector once (add ARGS="--limit 5" to try a few boards)
 	uv run python -m ingestion.collector.run $(ARGS)
+
+enrich:        ## Enrich jobs from Kafka until the topic is drained (ARGS="--max-messages 50" to try)
+	uv run python -m enrichment.worker --until-idle $(ARGS)
+
+eval-sample:   ## Write 100 random enriched jobs to evals/extraction/labels.jsonl for hand-labeling
+	uv run python -m evals.extraction.sample $(ARGS)
+
+eval-score:    ## Compare hand labels with the model's extraction, field by field
+	uv run python -m evals.extraction.score $(ARGS)
 
 test:          ## All tests (smoke tests need `make up` first)
 	uv run pytest -q
