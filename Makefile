@@ -60,6 +60,7 @@ web:           ## Start the dashboard on http://localhost:3000 (needs `make api`
 
 test:          ## All tests (smoke tests need `make up` first)
 	uv run pytest -q
+	cd extension && npm test --silent
 
 test-unit:     ## Unit tests only, no services needed
 	uv run pytest -q tests/unit

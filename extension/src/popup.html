@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { width: 280px; margin: 0; padding: 14px; font: 13px/1.4 system-ui, sans-serif; }
+      h1 { margin: 0 0 6px; font-size: 15px; }
+      label { display: grid; gap: 4px; margin-top: 10px; color: #52514e; font-size: 12px; }
+      input { padding: 6px 8px; font: inherit; }
+      button { margin-top: 8px; padding: 6px 10px; font: inherit; }
+      #status { margin: 6px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>JobRadar Autofill</h1>
+    <p id="status">Checking…</p>
+    <p>Open a Greenhouse, Lever or Ashby application page and use the panel in its corner. The extension only fills fields; you always click Submit.</p>
+    <label>
+      JobRadar API address
+      <input id="api" placeholder="http://localhost:8000" />
+    </label>
+    <button id="save" type="button">Save</button>
+    <script src="popup.js"></script>
+  </body>
+</html>
