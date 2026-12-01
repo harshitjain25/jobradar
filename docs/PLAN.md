@@ -84,6 +84,45 @@ Terraform for VPC, ECS services, RDS, S3, EventBridge schedules and Secrets Mana
 **Phase 8: Polish for interviews (week 12)**
 README with the architecture diagram, a 2-minute demo video, eval results, a cost breakdown and design-decision notes ("why Kafka vs SQS", "why hybrid search"). Final resume bullets for each resume variant.
 
+## Open-source launch track
+Goal: anyone can install JobRadar on their own computer and use it for their own job search, with their own API key and their data kept local. Some of these decisions shape the design, so this track runs **alongside** the phases instead of waiting until the end.
+
+**Now (during Phases 2–3), cheap to do early**
+- License: Apache-2.0 (permissive, with patent protection) or MIT. Add `LICENSE`.
+- Every user setting comes from config, never code: API key, model, company list, roles, locations, visa needs (`config.yaml` plus `.env`).
+- The company list is a user-editable file. Ship the validated 127-board seed as the default.
+- Show the cost up front: print an estimate before any LLM run (jobs × measured cost per 1k) and add a `--max-cost` limit.
+
+**Lite mode (after Phase 4)**
+- **Full mode** (today): Kafka + S3 + Postgres. Scalable; this is the interview story.
+- **Lite mode**: Postgres only. The collector calls the enrichment step directly and there is no Kafka or S3. One `docker compose up`, about 1 GB of RAM.
+- Both modes share the same normalize / extract / store code, and only the transport differs. Tests run against both.
+
+**Trust and safety (Phase 5, required before any public release)**
+- Never auto-submit. The extension only fills fields, and the user clicks Submit.
+- The grounding check is always on: generated text must trace back to the user's resume.
+- Privacy: resumes, applications and the tracker stay local. Only job text and the user's own resume go to the LLM provider. Document this plainly.
+- Public job-board APIs only, polite rate limits, and an identifying User-Agent. No login scraping and no CAPTCHA bypassing.
+
+**Release readiness (Phase 8)**
+- Docs:
+  - a 5-minute quickstart
+  - a demo video and screenshots
+  - an architecture page
+  - an FAQ covering cost, privacy and supported job boards
+- Community:
+  - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
+  - issue and pull-request templates
+  - "good first issue" labels, e.g. "add a new ATS"
+- GitHub Actions:
+  - lint, unit tests and a lite-mode end-to-end test on every pull request
+  - tagged releases with a changelog
+  - versioned Docker images published to GHCR
+- Chrome extension: publish to the Chrome Web Store, with a privacy policy and the minimum permissions.
+- Launch posts: Show HN, r/cscareerquestions, LinkedIn. Track GitHub stars and installs for the resume.
+
+**Done when:** a stranger with Docker and an API key can follow the README from zero to ranked matches in under 15 minutes, and CI shows that.
+
 ## Rules we'll follow
 - Only public job-board APIs, with polite rate limits. No scraping behind logins and no CAPTCHA bypassing.
 - Generated application text never invents experience (enforced by the grounding check).
