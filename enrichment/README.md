@@ -39,6 +39,7 @@ new_grad_friendly, summary. Enum fields use fixed lists so they group cleanly in
 | Decision | Why |
 |---|---|
 | **Structured outputs + Pydantic** | The API is constrained to the JSON schema, and Pydantic validates it again on our side. A bad answer becomes a DLQ message, not a broken row. |
+| **Validate the JSON ourselves, retry once** | The worker reads token usage and the stop reason before it validates, so a cut-off answer is logged as `truncated` with its real cost. A truncated or invalid answer is tried once more before it goes to the DLQ; in the first full run 2 of 26,011 jobs hit this, and both passed on a second try. |
 | **Consumer-side dedupe** on `job_key + fingerprint + extractor_version` | Kafka delivers at least once, so the same message can come again. Re-processing costs one indexed lookup, not another LLM call. |
 | **`extractor_version`** | When the prompt or schema changes, bump it, reset the consumer group to the start, and every job is re-extracted. Replay is the reason raw events stay in Kafka/S3. |
 | **Commit after the batch** | A crash means some messages get processed again (and deduped), never lost. |

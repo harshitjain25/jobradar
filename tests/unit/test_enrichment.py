@@ -5,12 +5,19 @@ The worker test uses fakes for Claude, the embedder, Postgres and Kafka, so it r
 
 import json
 from contextlib import contextmanager
+from types import SimpleNamespace
 
 import pydantic
 import pytest
 
 from enrichment import store, worker
-from enrichment.extractor import CallStats, ExtractionError, build_user_message, cost_usd
+from enrichment.extractor import (
+    CallStats,
+    ExtractionError,
+    Extractor,
+    build_user_message,
+    cost_usd,
+)
 from enrichment.html_text import html_to_text
 from enrichment.schema import JobExtraction, normalize_skills
 from enrichment.worker import EnrichmentWorker, group_by_key
@@ -69,6 +76,72 @@ def test_cost_and_prompt():
     assert cost_usd("claude-haiku-5-5", 2_000_000, 1_000_000) == pytest.approx(0.70)
     msg = build_user_message({"title": "DE"}, "Acme", "Build things")
     assert '"company": "Acme"' in msg and "<posting>\nBuild things\n</posting>" in msg
+
+
+# ---------------------------------------------------------------------- extractor (fake client)
+
+
+class FakeResponse:
+    _request_id = "req_test"
+    stop_details = None
+
+    def __init__(self, text, stop_reason="end_turn", output_tokens=300):
+        self.content = [SimpleNamespace(type="text", text=text)]
+        self.stop_reason = stop_reason
+        self.usage = SimpleNamespace(input_tokens=4000, output_tokens=output_tokens)
+
+
+class FakeClient:
+    """Stands in for anthropic.Anthropic: returns the queued responses in order."""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.requests = []
+        self.messages = SimpleNamespace(create=self._create)
+
+    def _create(self, **kwargs):
+        self.requests.append(kwargs)
+        return self.responses.pop(0)
+
+
+GOOD_JSON = JobExtraction.model_validate(VALID).model_dump_json()
+RUNAWAY = FakeResponse('{"role_family":"software`}`}`}', "max_tokens", output_tokens=8000)
+
+
+def test_extractor_sends_the_schema_and_returns_a_validated_job():
+    client = FakeClient(FakeResponse(GOOD_JSON))
+    ex, stats = Extractor(client=client).extract({"title": "DE"}, "Acme", "Build pipelines")
+    assert ex.role_family == "data_engineering"
+    assert client.requests[0]["output_config"]["format"]["type"] == "json_schema"
+    assert (stats.input_tokens, stats.output_tokens) == (4000, 300)
+
+
+def test_extractor_retries_a_truncated_answer_and_counts_both_calls():
+    client = FakeClient(RUNAWAY, FakeResponse(GOOD_JSON))
+    ex, stats = Extractor(client=client).extract({"title": "DE"}, "Acme", "text")
+    assert ex.seniority == "new_grad" and len(client.requests) == 2
+    assert (stats.input_tokens, stats.output_tokens) == (8000, 8300)
+    assert stats.cost_usd == pytest.approx(cost_usd("claude-haiku-5-5", 8000, 8300))
+
+
+def test_extractor_gives_up_after_two_tries_with_the_right_kind_and_cost():
+    client = FakeClient(RUNAWAY, RUNAWAY)
+    with pytest.raises(ExtractionError) as err:
+        Extractor(client=client).extract({"title": "DE"}, "Acme", "text")
+    assert err.value.kind == "truncated" and err.value.stats.output_tokens == 16000
+    assert err.value.stats.cost_usd > 0
+
+
+def test_extractor_reports_invalid_json_and_does_not_retry_a_refusal():
+    client = FakeClient(FakeResponse("{not json"), FakeResponse('{"role_family": "nope"}'))
+    with pytest.raises(ExtractionError) as err:
+        Extractor(client=client).extract({"title": "DE"}, "Acme", "text")
+    assert err.value.kind == "invalid" and err.value.stats.input_tokens == 8000
+
+    client = FakeClient(FakeResponse("", "refusal"), FakeResponse(GOOD_JSON))
+    with pytest.raises(ExtractionError) as err:
+        Extractor(client=client).extract({"title": "DE"}, "Acme", "text")
+    assert err.value.kind == "refusal" and len(client.requests) == 1
 
 
 # ---------------------------------------------------------------------- worker (with fakes)

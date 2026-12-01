@@ -89,44 +89,55 @@ def build_user_message(job: dict, company_name: str, description_text: str) -> s
 
 
 class Extractor:
+    MAX_ATTEMPTS = 2  # a truncated or invalid answer is usually a one-off; try once more
+
     def __init__(self, model: str = "claude-haiku-5-5", client: anthropic.Anthropic | None = None):
         self.model = model
         # The SDK retries 429/5xx/connection errors with backoff; raise the default (2).
         self.client = client or anthropic.Anthropic(max_retries=5, timeout=120)
+        self._format = {
+            "type": "json_schema",
+            "schema": anthropic.transform_schema(JobExtraction.model_json_schema()),
+        }
 
     def extract(self, job: dict, company_name: str, description_text: str):
-        """Returns (JobExtraction, CallStats). Raises ExtractionError."""
+        """Returns (JobExtraction, CallStats). Raises ExtractionError.
+
+        Stats add up every attempt, so a failed call is still paid for in the numbers."""
         stats = CallStats(self.model)
+        user_message = build_user_message(job, company_name, description_text)
         t0 = time.monotonic()
         try:
-            resp = self.client.messages.parse(
+            for attempt in range(1, self.MAX_ATTEMPTS + 1):
+                try:
+                    return self._attempt(user_message, stats), stats
+                except ExtractionError as exc:
+                    if exc.kind not in ("truncated", "invalid") or attempt == self.MAX_ATTEMPTS:
+                        raise
+        finally:
+            stats.latency_ms = int((time.monotonic() - t0) * 1000)
+
+    def _attempt(self, user_message: str, stats: CallStats) -> JobExtraction:
+        # We call create() and validate the JSON ourselves (instead of messages.parse) so that
+        # token usage and stop_reason are recorded before validation can fail.
+        try:
+            resp = self.client.messages.create(
                 model=self.model,
                 max_tokens=8000,  # thinking counts toward this; the JSON itself is ~400 tokens
                 system=SYSTEM_PROMPT,
-                output_config={"effort": "low"},  # extraction is simple; keep thinking short
-                output_format=JobExtraction,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": build_user_message(job, company_name, description_text),
-                    }
-                ],
+                # extraction is simple, so keep thinking short; the schema constrains the JSON
+                output_config={"effort": "low", "format": self._format},
+                messages=[{"role": "user", "content": user_message}],
             )
-        except pydantic.ValidationError as exc:
-            stats.latency_ms = int((time.monotonic() - t0) * 1000)
-            raise ExtractionError("invalid", str(exc)[:500], stats) from exc
         except anthropic.APIStatusError as exc:
-            stats.latency_ms = int((time.monotonic() - t0) * 1000)
             stats.request_id = exc.request_id
             raise ExtractionError("error", f"HTTP {exc.status_code}: {exc.message}", stats) from exc
         except anthropic.APIConnectionError as exc:
-            stats.latency_ms = int((time.monotonic() - t0) * 1000)
             raise ExtractionError("error", f"connection: {exc}", stats) from exc
 
-        stats.latency_ms = int((time.monotonic() - t0) * 1000)
         stats.request_id = resp._request_id
-        stats.input_tokens = resp.usage.input_tokens
-        stats.output_tokens = resp.usage.output_tokens
+        stats.input_tokens += resp.usage.input_tokens
+        stats.output_tokens += resp.usage.output_tokens
         stats.cost_usd = cost_usd(self.model, stats.input_tokens, stats.output_tokens)
 
         if resp.stop_reason == "refusal":
@@ -134,6 +145,8 @@ class Extractor:
             raise ExtractionError("refusal", f"category={category}", stats)
         if resp.stop_reason == "max_tokens":
             raise ExtractionError("truncated", "hit max_tokens", stats)
-        if resp.parsed_output is None:
-            raise ExtractionError("invalid", "no parsed output", stats)
-        return resp.parsed_output, stats
+        text = "".join(b.text for b in resp.content if b.type == "text")
+        try:
+            return JobExtraction.model_validate_json(text)
+        except pydantic.ValidationError as exc:
+            raise ExtractionError("invalid", str(exc)[:500], stats) from exc
