@@ -13,9 +13,14 @@ dependencies = [
     "pydantic>=2.14.3",
     "fastembed>=0.9.1",
     "pgvector>=0.5.1",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
 ]
 
 [dependency-groups]
+analytics = [
+    "dbt-postgres>=1.9",
+]
 dev = ["pytest>=8.3", "ruff>=0.7", "pre-commit>=4.0"]
 
 [tool.pytest.ini_options]

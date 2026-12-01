@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: fct_jobs
+    description: One row per job posting. The base table for every dashboard filter.
+    columns:
+      - name: job_key
+        data_tests: [unique, not_null]
+      - name: company_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('core', 'companies')
+                field: id
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [open, closed]
+      - name: role_family
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [software_engineering, ml_ai_engineering, data_engineering, data_science,
+                         data_analytics, devops_sre_infra, mobile, security, qa_test, research,
+                         solutions_forward_deployed, hardware, product_management, design, sales,
+                         marketing, customer_success_support, operations, finance_legal_hr, other]
+      - name: seniority
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [intern, new_grad, junior, mid, senior, staff_principal, manager, director_plus]
+      - name: visa_sponsorship
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["yes", "no", unspecified]
+      - name: posted_at
+        data_tests: [not_null]
+
+  - name: fct_job_skills
+    description: One row per job and skill, carrying the job's filter columns.
+    columns:
+      - name: job_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_jobs')
+                field: job_key
+      - name: skill
+        data_tests: [not_null]
+
+  - name: mart_skill_demand_monthly
+    description: Postings per month, role family and skill, with the share of that month's postings.
+    columns:
+      - name: share_of_jobs
+        data_tests: [not_null]
+
+  - name: mart_company_hiring
+    description: One row per company and role family (plus an 'all' row) with open-job, new-grad and sponsorship counts.
+    columns:
+      - name: company_id
+        data_tests: [not_null]
+
+  - name: mart_salary_bands
+    description: 25th, 50th and 75th percentile yearly pay in USD by role family and seniority.
+
+  - name: mart_sponsorship
+    description: Visa sponsorship counts and rate by role family.
+    columns:
+      - name: role_family
+        data_tests: [unique, not_null]

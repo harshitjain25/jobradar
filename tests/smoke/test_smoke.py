@@ -46,3 +46,37 @@ def test_s3_bucket_exists():
     )
     buckets = {b["Name"] for b in s3.list_buckets()["Buckets"]}
     assert os.environ["S3_BUCKET_RAW"] in buckets
+
+
+def test_api_answers_from_the_analytics_tables():
+    """Needs `make dbt` to have run. Checks every dashboard endpoint against real data."""
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+
+    with TestClient(app) as client:
+        assert client.get("/health").json() == {"status": "ok"}
+        meta = client.get("/api/meta").json()
+        assert len(meta["role_families"]) > 5
+
+        everything = client.get("/api/overview").json()
+        narrow = client.get("/api/overview?role_family=data_engineering&us_only=true").json()
+        assert 0 < narrow["open_jobs"] < everything["open_jobs"]
+
+        skills = client.get(
+            "/api/skills?role_family=data_engineering&level=new_grad_friendly&days=90"
+        ).json()
+        assert skills["jobs_now"] > 0 and len(skills["skills"]) > 0
+        assert all(0 < s["share_now"] <= 1 for s in skills["skills"])
+
+        for url in (
+            "/api/skills/trend?skill=python",
+            "/api/salaries",
+            "/api/salaries?role_family=software_engineering",
+            "/api/companies",
+            "/api/companies?sort=sponsors&role_family=software_engineering",
+            "/api/sponsorship",
+            "/api/jobs?skill=Kafka&limit=5",
+        ):
+            body = client.get(url)
+            assert body.status_code == 200 and len(body.json()) > 0, url

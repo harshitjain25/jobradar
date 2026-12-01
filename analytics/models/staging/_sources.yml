@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: core
+    description: Tables written by the collector (Phase 1) and the enrichment worker (Phase 2).
+    schema: core
+    tables:
+      - name: jobs
+        description: One row per job posting, with the fields Claude extracted.
+        columns:
+          - name: job_key
+            data_tests: [unique, not_null]
+      - name: companies
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+
+models:
+  - name: stg_jobs
+    description: Jobs joined to their company, with dates and salaries put into one comparable shape.
+    columns:
+      - name: job_key
+        data_tests: [unique, not_null]
+  - name: stg_job_skills
+    description: One row per job and skill. A skill listed as both required and preferred counts as required.

@@ -2,7 +2,7 @@
 
 A personal job-search assistant. It collects real job postings every day from public company career boards, works out what each job actually needs, shows hiring trends, ranks jobs against your resume, prepares tailored applications, autofills the form (you always click **Submit**), and tracks every application.
 
-> Status: **Phase 1 done: job collector.** 127 boards, about 26.6k live postings, collected in about 20s. Reruns publish only what changed. **Phase 2 in progress: AI enrichment.** First full run: about 26,000 postings extracted and embedded in 75 minutes for $15.34 ($0.59 per 1k jobs). 2 failed, went to the dead-letter topic, and passed on a retry. The hand-labeled extraction eval is next. See [docs/PLAN.md](docs/PLAN.md) for the roadmap, [ingestion/README.md](ingestion/README.md) for the collector and [enrichment/README.md](enrichment/README.md) for the enrichment worker.
+> Status: **Phase 1 done: job collector.** 127 boards, about 26.6k live postings, collected in about 20s. Reruns publish only what changed. **Phase 2: AI enrichment.** About 26,000 postings extracted and embedded in 75 minutes for $15.34 ($0.59 per 1k jobs); the hand-labeled accuracy eval is still to do. **Phase 3: analytics dashboard.** dbt builds tested tables (8 models, 28 data tests), FastAPI serves them, and a Next.js page shows top skills, pay, hiring companies and visa sponsorship with filters. See [docs/PLAN.md](docs/PLAN.md) for the roadmap, [ingestion/README.md](ingestion/README.md) for the collector [enrichment/README.md](enrichment/README.md) for the enrichment worker, and [analytics/](analytics/README.md), [api/](api/README.md) and [web/](web/README.md) for the dashboard.
 
 ## Architecture
 
@@ -51,6 +51,9 @@ make migrate     # create tables
 make seed        # load the company list
 make collect     # collect every board once -> S3 + Kafka + Postgres
 make enrich      # AI-enrich new postings from Kafka -> Postgres (needs ANTHROPIC_API_KEY)
+make dbt         # build the analytics tables and run their data tests
+make api         # API on http://localhost:8000 (keep it running)
+make web         # dashboard on http://localhost:3000 (first time: cd web && npm install)
 make test        # unit + smoke tests
 ```
 

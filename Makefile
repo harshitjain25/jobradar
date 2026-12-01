@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score test test-unit validate-seeds
+.PHONY: up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score dbt api web test test-unit validate-seeds
 
 up:            ## Start the local stack
 	$(COMPOSE) up -d
@@ -41,6 +41,16 @@ eval-sample:   ## Write 100 random enriched jobs to evals/extraction/labels.json
 
 eval-score:    ## Compare hand labels with the model's extraction, field by field
 	uv run python -m evals.extraction.score $(ARGS)
+
+dbt:           ## Rebuild the analytics tables and run their data tests (ARGS="--select fct_jobs")
+	set -a && . ./.env && set +a && cd analytics && \
+		uv run --group analytics dbt build --profiles-dir . $(ARGS)
+
+api:           ## Start the API on http://localhost:8000 (docs at /docs)
+	uv run uvicorn api.main:app --reload --port 8000
+
+web:           ## Start the dashboard on http://localhost:3000 (needs `make api` running)
+	cd web && npm run dev
 
 test:          ## All tests (smoke tests need `make up` first)
 	uv run pytest -q

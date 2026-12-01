@@ -1,0 +1,15 @@
+name: jobradar
+version: "1.0.0"
+profile: jobradar
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  jobradar:
+    staging:
+      +materialized: view     # thin cleanup layer, always fresh
+    marts:
+      +materialized: table    # what the dashboard reads; rebuilt by `make dbt`
