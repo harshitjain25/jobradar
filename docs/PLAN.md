@@ -1,5 +1,18 @@
 # JobRadar — Build Plan
 
+## Status (December 1, 2026)
+| Phase | State | Still open |
+|---|---|---|
+| 0 Setup, 1 Ingestion | Done | The Cursor board now returns 404 and Shield AI returns no jobs; remove or fix them in the seed list |
+| 2 Enrichment | Done, full run complete | Hand-label 100 postings for the accuracy number |
+| 3 Analytics dashboard | Done | |
+| 4 Resume matching | Done | Label matches for precision@10 |
+| 5 Assisted apply | Done | Run the extension on a live application page; custom dropdowns are not filled |
+| 6 Tracker and insights | Done | Gmail integration (stretch) not started |
+| 7 AWS, CI/CD, observability | CI and local monitoring run; Terraform validates | `terraform apply` has not been run; no HTTPS or login for a deployed copy |
+| 8 Polish | Docs, design notes and resume bullets written | Demo video, screenshots, license choice |
+| Open-source track | `--max-cost`, contributor docs, CI | License, `config.yaml`, lite mode, Chrome Web Store |
+
 ## Context
 Harshit (MS CS, Georgia State, graduating May 2027) needs one flagship resume project that works for SDE, AI/FDE and Data/Analyst roles. The resume already shows full-stack and Postgres work (CRDN), fintech APIs (Arihant), and healthcare AI (MedSift). It does **not** show AWS, streaming/Kafka, IaC/CI-CD, observability, or a measured RAG/agent system. JobRadar fills those gaps with a product he will use daily in his own job search.
 

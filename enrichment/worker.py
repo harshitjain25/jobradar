@@ -1,4 +1,4 @@
-"""Enrichment worker: python -m enrichment.worker [--max-messages N] [--until-idle]
+"""Enrichment worker: python -m enrichment.worker [--max-messages N] [--until-idle] [--max-cost USD]
 
 Reads job events from Kafka `jobs.raw` and, for each created/updated posting:
   1. strips the HTML to plain text
@@ -254,6 +254,13 @@ def run(args) -> int:
     processed, idle_since, t0 = 0, time.monotonic(), time.monotonic()
     try:
         while not stop.is_set():
+            if args.max_cost is not None and worker.cost_usd >= args.max_cost:
+                log.warning(
+                    "stopping: spent $%.2f, the --max-cost limit is $%.2f. Run again to continue.",
+                    worker.cost_usd,
+                    args.max_cost,
+                )
+                break
             want = args.batch_size
             if args.max_messages:
                 want = min(want, args.max_messages - processed)
@@ -314,6 +321,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Enrich job postings from Kafka with Claude.")
     parser.add_argument("--max-messages", type=int, help="stop after N messages (for tests)")
     parser.add_argument("--until-idle", action="store_true", help="exit when the topic is drained")
+    parser.add_argument(
+        "--max-cost",
+        type=float,
+        help="stop once this many dollars of LLM calls were made in this run (checked per batch)",
+    )
     parser.add_argument("--idle-seconds", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--concurrency", type=int, default=16, help="LLM calls in flight")
