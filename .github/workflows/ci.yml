@@ -76,8 +76,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run build          # also generates the route types that tsc needs
       - run: npx tsc --noEmit
-      - run: npm run build
 
   extension:
     name: Extension (form-filling tests)
