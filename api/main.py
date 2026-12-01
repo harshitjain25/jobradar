@@ -5,6 +5,8 @@ schema, so the heavy lifting (joins, percentiles, roll-ups) is done once by `mak
 not on every page load.
 """
 
+import os
+import secrets
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal, get_args
 
@@ -13,10 +15,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg_pool import ConnectionPool
 
+from common import telemetry
 from enrichment.schema import RoleFamily, Seniority
 from ingestion.collector.config import load_settings
 
-from . import apply, queries
+from . import apply, metrics, queries
 from .deps import Conn, db  # noqa: F401  (db is re-exported for tests)
 
 Level = Literal["new_grad_friendly", *get_args(Seniority)]
@@ -30,13 +33,22 @@ async def lifespan(app: FastAPI):
     app.state.pool = ConnectionPool(
         load_settings().postgres_dsn, min_size=1, max_size=8, configure=register_vector, open=True
     )
+    metrics.register(app.state.pool)
     yield
     app.state.pool.close()
+    telemetry.shutdown()
 
 
+telemetry.setup("api")  # before the app is created, so request tracing can attach to it
 app = FastAPI(title="JobRadar API", version="0.6.0", lifespan=lifespan)
 app.include_router(apply.router)
+if telemetry.enabled():
+    # One span per request, with route, status and duration, sent to the collector.
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+    FastAPIInstrumentor.instrument_app(app, excluded_urls="/health")
 ALLOWED_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
+API_TOKEN = os.getenv("JOBRADAR_API_TOKEN", "")
 
 app.add_middleware(
     CORSMiddleware,
@@ -55,6 +67,12 @@ async def block_cross_site_writes(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS") and origin:
         if origin not in ALLOWED_ORIGINS and not origin.startswith("chrome-extension://"):
             return JSONResponse({"detail": "Requests from this site are not allowed."}, 403)
+    # Deployed copies set JOBRADAR_API_TOKEN: then every /api call must carry it.
+    # Locally it is unset and this check is skipped.
+    if API_TOKEN and request.url.path.startswith("/api") and request.method != "OPTIONS":
+        sent = request.headers.get("authorization", "")
+        if not secrets.compare_digest(sent, f"Bearer {API_TOKEN}"):
+            return JSONResponse({"detail": "Missing or wrong API token."}, 401)
     return await call_next(request)
 
 

@@ -1,0 +1,14 @@
+.git
+.venv
+.env
+data
+**/node_modules
+**/.next
+**/__pycache__
+analytics/target
+analytics/logs
+web
+extension
+docs
+tests
+evals

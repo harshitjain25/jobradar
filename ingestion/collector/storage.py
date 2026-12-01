@@ -6,6 +6,7 @@ Layout (Hive-style partitions, so Athena/Spark can query by date later):
 
 import gzip
 import json
+import os
 
 import boto3
 
@@ -21,7 +22,7 @@ class RawStore:
             endpoint_url=settings.s3_endpoint,
             aws_access_key_id=settings.s3_access_key,
             aws_secret_access_key=settings.s3_secret_key,
-            region_name="us-east-1",
+            region_name=os.getenv("AWS_REGION", "us-east-1"),
         )
 
     def put_board_snapshot(self, company: Company, run_id: str, run_date: str, payload) -> str:

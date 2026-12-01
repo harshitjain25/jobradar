@@ -5,6 +5,8 @@ from datetime import datetime
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from common import telemetry
+
 from .extractor import CallStats
 from .schema import JobExtraction
 
@@ -150,6 +152,7 @@ def log_call(
     error: str | None = None,
     purpose: str = "extract",
 ) -> None:
+    telemetry.record_llm(purpose, status, stats)
     conn.execute(
         """INSERT INTO core.llm_calls (job_key, fingerprint, purpose, model, extractor_version,
                status, input_tokens, output_tokens, cost_usd, latency_ms, error, request_id)

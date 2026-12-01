@@ -1,0 +1,49 @@
+name: Deploy to AWS
+
+# Manual on purpose: this spends money. Run it from the Actions tab after `terraform apply`
+# has created the infrastructure (see infra/terraform/README.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets the job get short-lived AWS credentials through OIDC (no stored keys)
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  PROJECT: jobradar
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04-arm   # the ECS tasks run on ARM (Graviton), so build on ARM
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push the Python image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/Dockerfile.python
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-app:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-app:latest
+      - name: Build and push the dashboard image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-web:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}-web:latest
+      - name: Restart the dashboard on the new images
+        run: |
+          aws ecs update-service --cluster "$PROJECT" --service dashboard --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$PROJECT" --services dashboard
+          # The scheduled jobs (collector, enrich, dbt) use the :latest tag on their next run.

@@ -117,6 +117,46 @@ services:
         exit 1
     restart: "no"
 
+  # ---------------------------------------------------------------------------------------
+  # Monitoring (optional): `make obs-up`. Then set OTEL_EXPORTER_OTLP_ENDPOINT in .env.
+  # Grafana http://localhost:3001 · Prometheus http://localhost:9090 · Jaeger http://localhost:16686
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    profiles: [obs]
+    command: ["--config=/etc/otel-collector.yml"]
+    volumes: [./observability/otel-collector.yml:/etc/otel-collector.yml:ro]
+    ports: ["4318:4318"]
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    profiles: [obs]
+    volumes: [./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.8.0
+    profiles: [obs]
+    depends_on:
+      kafka: { condition: service_healthy }
+    command: ["--kafka.server=kafka:9092"]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    profiles: [obs]
+    ports: ["16686:16686"]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: [obs]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # local only: open without a login
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/jobradar.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3001:3000"]
+
 volumes:
   pgdata:
   kafkadata:

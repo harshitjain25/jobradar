@@ -16,3 +16,6 @@ analytics/logs/
 analytics/dbt_packages/
 .user.yml
 .claude/
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl

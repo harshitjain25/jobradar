@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 
 from confluent_kafka import Consumer, KafkaError, Producer
 
+from common import telemetry
 from ingestion.collector.config import load_settings
 
 from . import store
@@ -107,6 +108,7 @@ class EnrichmentWorker:
         self._count(f"dlq_{kind}")
 
     def _count(self, name: str, cost: float = 0.0) -> None:
+        telemetry.messages.add(1, {"result": name})
         with self._lock:
             self.counts[name] += 1
             self.cost_usd += cost
@@ -199,6 +201,7 @@ def run(args) -> int:
     from pgvector.psycopg import register_vector
     from psycopg_pool import ConnectionPool
 
+    telemetry.setup("enrichment-worker")
     settings = load_settings()
     model = os.getenv("EXTRACTION_MODEL", "claude-haiku-5-5")
 
@@ -291,6 +294,7 @@ def run(args) -> int:
         consumer.close()  # leaves the group cleanly; uncommitted work is redelivered
         producer.flush(30)
         pool.close()
+        telemetry.shutdown()
 
     c = worker.counts
     per_1k = worker.cost_usd / c["enriched"] * 1000 if c["enriched"] else 0.0

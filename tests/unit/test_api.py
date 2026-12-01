@@ -52,3 +52,23 @@ def client():
 )
 def test_bad_input_is_rejected_before_it_reaches_the_database(client, url):
     assert client.get(url).status_code == 422
+
+
+def test_writes_from_other_websites_are_blocked(client):
+    r = client.put("/api/profile", json={}, headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+
+
+def test_api_token_is_required_when_configured(client, monkeypatch):
+    import api.main
+
+    monkeypatch.setattr(api.main, "API_TOKEN", "s3cret")
+    assert client.get("/api/overview?days=abc").status_code == 401
+    assert (
+        client.get("/api/skills?days=3", headers={"Authorization": "Bearer wrong"}).status_code
+        == 401
+    )
+    ok = client.get("/api/skills?days=3", headers={"Authorization": "Bearer s3cret"})
+    assert ok.status_code == 422  # past the token check; rejected only for the bad input
+    # Paths outside /api (the health check, the docs) stay open for the load balancer.
+    assert client.get("/openapi.json").status_code == 200

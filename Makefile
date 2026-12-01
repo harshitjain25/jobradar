@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score match-sample match-score dbt api web test test-unit validate-seeds
+.PHONY: images tf-check obs-up obs-down up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score match-sample match-score dbt api web test test-unit validate-seeds
 
 up:            ## Start the local stack
 	$(COMPOSE) up -d
@@ -12,6 +12,13 @@ down:          ## Stop containers, keep data
 nuke:          ## Stop containers AND delete all data volumes
 	$(COMPOSE) down -v
 
+obs-up:        ## Start monitoring: Grafana :3001, Prometheus :9090, Jaeger :16686
+	$(COMPOSE) --profile obs up -d
+	@echo "Now add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 to .env and restart the API/worker"
+
+obs-down:      ## Stop the monitoring containers
+	$(COMPOSE) --profile obs stop otel-collector prometheus kafka-exporter jaeger grafana
+
 ps:
 	$(COMPOSE) ps
 
@@ -22,10 +29,7 @@ psql:          ## Open a SQL shell in Postgres
 	$(COMPOSE) exec postgres sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB'
 
 migrate:       ## Apply every SQL file in infra/postgres (all idempotent)
-	@for f in infra/postgres/init.sql infra/postgres/migrations/*.sql; do \
-		echo "applying $$f"; \
-		$(COMPOSE) exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U $$POSTGRES_USER -d $$POSTGRES_DB' < $$f || exit 1; \
-	done
+	uv run python -m common.migrate
 
 seed:          ## Load ingestion/seed/companies.csv into core.companies
 	uv run python -m ingestion.collector.seed
@@ -57,6 +61,15 @@ api:           ## Start the API on http://localhost:8000 (docs at /docs)
 
 web:           ## Start the dashboard on http://localhost:3000 (needs `make api` running)
 	cd web && npm run dev
+
+images:        ## Build the two Docker images (jobradar-app, jobradar-web)
+	docker build -f infra/docker/Dockerfile.python -t jobradar-app:dev .
+	docker build -t jobradar-web:dev web
+
+tf-check:      ## Format-check and validate the Terraform (uses Terraform in Docker; nothing is applied)
+	docker run --rm -v "$(CURDIR)/infra/terraform:/tf" -w /tf hashicorp/terraform:1.9 fmt -check
+	docker run --rm -v "$(CURDIR)/infra/terraform:/tf" -w /tf hashicorp/terraform:1.9 init -backend=false -input=false
+	docker run --rm -v "$(CURDIR)/infra/terraform:/tf" -w /tf hashicorp/terraform:1.9 validate
 
 test:          ## All tests (smoke tests need `make up` first)
 	uv run pytest -q

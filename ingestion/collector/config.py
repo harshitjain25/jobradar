@@ -13,8 +13,8 @@ class Settings:
     postgres_dsn: str
     kafka_bootstrap: str
     s3_endpoint: str | None
-    s3_access_key: str
-    s3_secret_key: str
+    s3_access_key: str | None  # None on AWS: the task's IAM role is used instead
+    s3_secret_key: str | None
     s3_bucket_raw: str
     topic_raw: str = "jobs.raw"
     user_agent: str = "JobRadar/0.1 (personal job-search project)"
@@ -29,7 +29,7 @@ def load_settings() -> Settings:
         ),
         kafka_bootstrap=e["KAFKA_BOOTSTRAP_SERVERS"],
         s3_endpoint=e.get("S3_ENDPOINT_URL") or None,  # unset on real AWS
-        s3_access_key=e["S3_ACCESS_KEY"],
-        s3_secret_key=e["S3_SECRET_KEY"],
+        s3_access_key=e.get("S3_ACCESS_KEY") or None,
+        s3_secret_key=e.get("S3_SECRET_KEY") or None,
         s3_bucket_raw=e["S3_BUCKET_RAW"],
     )

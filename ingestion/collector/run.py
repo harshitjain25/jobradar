@@ -21,6 +21,8 @@ from datetime import UTC, datetime
 import httpx
 import psycopg
 
+from common import telemetry
+
 from . import state
 from .boards import BoardFetchError, BoardNotFound, fetch_board, normalize
 from .changes import compute_changes
@@ -179,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     for noisy in ("httpx", "botocore", "boto3", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
+    telemetry.setup("collector")
     settings = load_settings()
     now = datetime.now(UTC).replace(microsecond=0)
     run_id = "run-" + now.strftime("%Y%m%dT%H%M%SZ")
@@ -206,6 +209,10 @@ def main(argv: list[str] | None = None) -> int:
         "jobs_closed": sum(r.closed for r in ok),
     }
     errors = [{"board": r.company.label, "error": r.error} for r in failed]
+    telemetry.boards.add(len(ok), {"result": "ok"})
+    telemetry.boards.add(len(failed), {"result": "failed"})
+    for change in ("created", "updated", "closed"):
+        telemetry.jobs_collected.add(stats[f"jobs_{change}"], {"change": change})
     with psycopg.connect(settings.postgres_dsn) as conn:
         status = state.finish_run(conn, run_id, datetime.now(UTC), stats, errors)
 
@@ -223,6 +230,7 @@ def main(argv: list[str] | None = None) -> int:
         stats["jobs_closed"],
         sum(r.republished for r in ok),
     )
+    telemetry.shutdown()  # a short-lived process must flush before it exits
     return 0 if status != "failed" else 1
 
 
