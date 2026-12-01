@@ -2,7 +2,7 @@
 
 A personal job-search assistant. It collects real job postings every day from public company career boards, works out what each job actually needs, shows hiring trends, ranks jobs against your resume, prepares tailored applications, autofills the form (you always click **Submit**), and tracks every application.
 
-> Status: **Phase 1 done: job collector.** 127 boards, about 26.6k live postings, collected in about 20s. Reruns publish only what changed. **Phase 2 in progress: AI enrichment.** The worker is built and tested; the first live run and the extraction eval are next. See [docs/PLAN.md](docs/PLAN.md) for the roadmap, [ingestion/README.md](ingestion/README.md) for the collector and [enrichment/README.md](enrichment/README.md) for the enrichment worker.
+> Status: **Phase 1 done: job collector.** 127 boards, about 26.6k live postings, collected in about 20s. Reruns publish only what changed. **Phase 2 in progress: AI enrichment.** First full run: 26,009 postings extracted and embedded in 75 minutes for $15.34 ($0.59 per 1k jobs), with 2 failures sent to the dead-letter topic. The hand-labeled extraction eval is next. See [docs/PLAN.md](docs/PLAN.md) for the roadmap, [ingestion/README.md](ingestion/README.md) for the collector and [enrichment/README.md](enrichment/README.md) for the enrichment worker.
 
 ## Architecture
 
