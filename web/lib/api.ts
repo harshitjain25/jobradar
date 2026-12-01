@@ -92,7 +92,7 @@ type State<T> = { data: T | null; error: string | null; loading: boolean };
 
 /** Fetch JSON whenever the URL changes. While a new request is in flight the previous
  *  data stays on screen (shown dimmed), so the page never jumps or flashes empty. */
-export function useApi<T>(url: string | null): State<T> {
+export function useApi<T>(url: string | null, version = 0): State<T> {
   // `answered` remembers which URL the stored data belongs to; if it is not the URL we
   // want now, a request is still in flight.
   const [result, setResult] = useState<{ answered: string | null; data: T | null; error: string | null }>({
@@ -100,6 +100,9 @@ export function useApi<T>(url: string | null): State<T> {
     data: null,
     error: null,
   });
+
+  // `version` lets a page ask for the same URL again after it changed something.
+  const key = `${url}#${version}`;
 
   useEffect(() => {
     if (!url) return;
@@ -109,12 +112,138 @@ export function useApi<T>(url: string | null): State<T> {
         if (!res.ok) throw new Error(`The API answered ${res.status}`);
         return res.json() as Promise<T>;
       })
-      .then((data) => setResult({ answered: url, data, error: null }))
+      .then((data) => setResult({ answered: key, data, error: null }))
       .catch((err: Error) => {
-        if (err.name !== "AbortError") setResult({ answered: url, data: null, error: err.message });
+        if (err.name !== "AbortError") setResult({ answered: key, data: null, error: err.message });
       });
     return () => controller.abort(); // a newer filter choice cancels the older request
-  }, [url]);
+  }, [url, key]);
 
-  return { data: result.data, error: result.error, loading: url !== null && result.answered !== url };
+  return { data: result.data, error: result.error, loading: url !== null && result.answered !== key };
 }
+
+/** Send a change to the API (POST / PUT / PATCH / DELETE). Throws with the API's own message. */
+export async function send<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const isForm = body instanceof FormData;
+  const res = await fetch(url, {
+    method,
+    headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
+    body: isForm ? body : body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const detail = await res.json().then((j) => j.detail).catch(() => null);
+    throw new Error(typeof detail === "string" ? detail : `The API answered ${res.status}`);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+// ---- Personal side: resume, preferences, matches, applications ----
+
+export type Profile = {
+  role_families: string[];
+  levels: string[];
+  countries: string[];
+  needs_sponsorship: boolean;
+  remote_only: boolean;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin_url: string;
+  github_url: string;
+  website_url: string;
+  current_company: string;
+  school: string;
+  degree: string;
+  graduation_date: string;
+  work_authorization: string;
+  authorized_to_work: "" | "yes" | "no";
+  earliest_start_date: string;
+  salary_expectation: string;
+};
+
+export type Resume = {
+  id: number;
+  filename: string;
+  uploaded_at: string;
+  years_experience: number;
+  skills: string[];
+  lines: string[];
+  profile: {
+    name: string;
+    headline: string;
+    level: string;
+    experience: { company: string; title: string; dates: string | null }[];
+  };
+};
+
+export type Match = {
+  score: number;
+  parts: Record<string, number>;
+  matched_required: string[];
+  missing_required: string[];
+  matched_preferred: string[];
+  notes: string[];
+  application_status: string | null;
+  job: {
+    job_key: string;
+    title: string;
+    company_name: string;
+    url: string;
+    seniority: string;
+    role_family: string;
+    remote_policy: string;
+    posted_at: string;
+    summary: string | null;
+  };
+};
+
+export type Flag = { kind: string; message: string };
+export type Sourced = { text: string; source_lines: number[]; flags: Flag[] };
+export type Package = {
+  fit_summary: string;
+  gaps: string[];
+  tailored_bullets: Sourced[];
+  cover_letter: Sourced[];
+  answers: { question: string; answer: string; source_lines: number[]; flags: Flag[] }[];
+  grounding: { claims: number; flagged: number };
+  cost_usd: number;
+};
+
+export type Application = {
+  id: number;
+  job_key: string;
+  status: string;
+  title: string;
+  company_name: string;
+  url: string | null;
+  role_family: string | null;
+  seniority: string | null;
+  match_score: number | null;
+  notes: string;
+  saved_at: string;
+  applied_at: string | null;
+  status_changed_at: string;
+  has_package?: boolean;
+  flagged_claims?: number | null;
+  needs_follow_up?: boolean;
+  package?: Package | null;
+};
+
+export type RateRow = { name: string; applied: number; responded: number; rejected: number };
+export type Insights = {
+  totals: {
+    saved_or_later: number;
+    applied: number;
+    responded: number;
+    offers: number;
+    rejected: number;
+    need_follow_up: number;
+    avg_score_responded: number | null;
+    avg_score_rejected: number | null;
+  };
+  by_role_family: RateRow[];
+  by_seniority: RateRow[];
+  by_company: RateRow[];
+};

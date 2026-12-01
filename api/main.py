@@ -10,12 +10,14 @@ from typing import Annotated, Literal, get_args
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from psycopg_pool import ConnectionPool
 
 from enrichment.schema import RoleFamily, Seniority
 from ingestion.collector.config import load_settings
 
-from . import queries
+from . import apply, queries
+from .deps import Conn, db  # noqa: F401  (db is re-exported for tests)
 
 Level = Literal["new_grad_friendly", *get_args(Seniority)]
 Visa = Literal["sponsors", "not_ruled_out"]
@@ -23,25 +25,37 @@ Visa = Literal["sponsors", "not_ruled_out"]
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.pool = ConnectionPool(load_settings().postgres_dsn, min_size=1, max_size=8, open=True)
+    from pgvector.psycopg import register_vector
+
+    app.state.pool = ConnectionPool(
+        load_settings().postgres_dsn, min_size=1, max_size=8, configure=register_vector, open=True
+    )
     yield
     app.state.pool.close()
 
 
-app = FastAPI(title="JobRadar API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="JobRadar API", version="0.6.0", lifespan=lifespan)
+app.include_router(apply.router)
+ALLOWED_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET"],
+    allow_origins=list(ALLOWED_ORIGINS),
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-def db(request: Request):
-    """One pooled connection per request. Endpoints are plain `def`, so FastAPI runs them
-    in a thread pool and the blocking database driver does not stall the event loop."""
-    with request.app.state.pool.connection() as conn:
-        yield conn
+@app.middleware("http")
+async def block_cross_site_writes(request: Request, call_next):
+    """The API has no login and listens on localhost, so any website open in the same browser
+    could try to send it a request. Browsers attach an Origin header to those requests;
+    writes are only accepted from the dashboard and from our browser extension."""
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD", "OPTIONS") and origin:
+        if origin not in ALLOWED_ORIGINS and not origin.startswith("chrome-extension://"):
+            return JSONResponse({"detail": "Requests from this site are not allowed."}, 403)
+    return await call_next(request)
 
 
 class JobFilters:
@@ -58,7 +72,6 @@ class JobFilters:
 
 
 Filters = Annotated[JobFilters, Depends()]
-Conn = Annotated[object, Depends(db)]
 
 
 @app.get("/health")

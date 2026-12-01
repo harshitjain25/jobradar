@@ -148,14 +148,16 @@ def log_call(
     status: str,
     stats: CallStats,
     error: str | None = None,
+    purpose: str = "extract",
 ) -> None:
     conn.execute(
-        """INSERT INTO core.llm_calls (job_key, fingerprint, model, extractor_version, status,
-               input_tokens, output_tokens, cost_usd, latency_ms, error, request_id)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        """INSERT INTO core.llm_calls (job_key, fingerprint, purpose, model, extractor_version,
+               status, input_tokens, output_tokens, cost_usd, latency_ms, error, request_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
             job_key,
             fingerprint,
+            purpose,
             stats.model,
             version,
             status,

@@ -1,6 +1,6 @@
 COMPOSE = docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score dbt api web test test-unit validate-seeds
+.PHONY: up down nuke ps logs psql migrate seed collect enrich eval-sample eval-score match-sample match-score dbt api web test test-unit validate-seeds
 
 up:            ## Start the local stack
 	$(COMPOSE) up -d
@@ -41,6 +41,12 @@ eval-sample:   ## Write 100 random enriched jobs to evals/extraction/labels.json
 
 eval-score:    ## Compare hand labels with the model's extraction, field by field
 	uv run python -m evals.extraction.score $(ARGS)
+
+match-sample:  ## Write 50 of your matches to evals/matching/labels.jsonl to label good/bad
+	uv run python -m evals.matching.sample
+
+match-score:   ## precision@10 of the match ranking, from your labels
+	uv run python -m evals.matching.score
 
 dbt:           ## Rebuild the analytics tables and run their data tests (ARGS="--select fct_jobs")
 	set -a && . ./.env && set +a && cd analytics && \
