@@ -41,12 +41,14 @@ class BoardResult:
     created: int = 0
     updated: int = 0
     closed: int = 0
+    republished: int = 0
     error: str | None = None
 
 
 class Collector:
-    def __init__(self, settings: Settings, run_id: str, now: datetime):
+    def __init__(self, settings: Settings, run_id: str, now: datetime, republish: bool = False):
         self.settings = settings
+        self.republish = republish
         self.run_id = run_id
         self.now = now
         self.store = RawStore(settings)
@@ -96,6 +98,14 @@ class Collector:
                 )
             for key in cs.closed_keys:
                 batch.publish(key, self._event("closed", company, key, None, uri))
+            # --republish: also send every unchanged open job again. Consumers dedupe on
+            # job_key + fingerprint, so this is safe; it refills Kafka after messages expired.
+            republished = cs.unchanged if self.republish else []
+            for job in republished:
+                batch.publish(
+                    job.job_key(company),
+                    self._event("updated", company, job.job_key(company), job, uri),
+                )
             batch.wait()  # raises PublishError -> state NOT updated -> resent next run
 
             state.apply_changes(conn, company, cs, self.run_id, self.now)
@@ -107,6 +117,7 @@ class Collector:
             created=len(cs.created),
             updated=len(cs.updated),
             closed=len(cs.closed_keys),
+            republished=len(republished),
         )
 
     async def collect_one(
@@ -155,6 +166,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ats", choices=["greenhouse", "lever", "ashby"])
     parser.add_argument("--company", help="a single board slug")
     parser.add_argument("--concurrency", type=int, default=8, help="boards fetched at once")
+    parser.add_argument(
+        "--republish",
+        action="store_true",
+        help="also publish unchanged open jobs (refill Kafka after its messages expired)",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -176,7 +192,8 @@ def main(argv: list[str] | None = None) -> int:
 
     log.info("%s: collecting %d boards (concurrency %d)", run_id, len(companies), args.concurrency)
     t0 = time.monotonic()
-    results = asyncio.run(Collector(settings, run_id, now).run(companies, args.concurrency))
+    collector = Collector(settings, run_id, now, args.republish)
+    results = asyncio.run(collector.run(companies, args.concurrency))
 
     ok = [r for r in results if r.ok]
     failed = [r for r in results if not r.ok]
@@ -194,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
 
     log.info(
         "%s %s in %.0fs | boards ok %d, failed %d | jobs seen %d: +%d created, ~%d updated, "
-        "-%d closed",
+        "-%d closed, %d republished",
         run_id,
         status.upper(),
         time.monotonic() - t0,
@@ -204,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         stats["jobs_created"],
         stats["jobs_updated"],
         stats["jobs_closed"],
+        sum(r.republished for r in ok),
     )
     return 0 if status != "failed" else 1
 

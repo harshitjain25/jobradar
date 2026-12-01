@@ -236,7 +236,10 @@ def run(args) -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
 
-    consumer.subscribe([TOPIC_IN])
+    # Joining a consumer group can take a while (longer right after Kafka restarts), so the
+    # idle timer must only start once Kafka has actually given us partitions to read.
+    assigned = threading.Event()
+    consumer.subscribe([TOPIC_IN], on_assign=lambda *_: assigned.set())
     log.info(
         "consuming %s as group %r with %s (%s), concurrency %d",
         TOPIC_IN,
@@ -262,6 +265,9 @@ def run(args) -> int:
                 if m.error():
                     raise RuntimeError(f"Kafka error: {m.error()}")
             if not batch:
+                if not assigned.is_set():
+                    idle_since = time.monotonic()
+                    continue
                 if args.until_idle and time.monotonic() - idle_since > args.idle_seconds:
                     log.info("no new messages for %ds; stopping", args.idle_seconds)
                     break

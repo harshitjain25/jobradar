@@ -55,6 +55,14 @@ services:
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
             --create --if-not-exists --topic $$name --partitions $$parts --replication-factor 1
         done
+        # Kafka deletes messages after 7 days by default. Keep job events for 30 days and
+        # failed messages for 90, so a worker that was off for a while can still catch up.
+        # (Older history is replayed from the source: make collect ARGS="--republish")
+        for t in jobs.raw:2592000000 jobs.enriched:2592000000 jobs.dlq:7776000000; do
+          name=$${t%%:*}; ms=$${t##*:}
+          /opt/kafka/bin/kafka-configs.sh --bootstrap-server kafka:9092 --alter \
+            --entity-type topics --entity-name $$name --add-config retention.ms=$$ms
+        done
     restart: "no"
 
   kafka-ui:
